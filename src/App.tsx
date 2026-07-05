@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAppStore } from './store/useAppStore';
 import { useMessageStore } from './store/useMessageStore';
+import { useFeaturesStore } from './store/useFeaturesStore';
 import { AppShell } from './components/layout/AppShell';
 import { Onboarding } from './pages/Onboarding';
 import { Home } from './pages/Home';
@@ -34,6 +35,11 @@ function ThemeSync() {
 function Router() {
   const onboarded = useAppStore((s) => s.onboarded);
   const ensureSeeded = useMessageStore((s) => s.ensureSeeded);
+  const loadFeatures = useFeaturesStore((s) => s.load);
+
+  useEffect(() => {
+    loadFeatures();
+  }, [loadFeatures]);
 
   useEffect(() => {
     if (onboarded) ensureSeeded();

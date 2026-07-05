@@ -51,14 +51,30 @@ npm run preview  # serve the production build
 No API keys or backend required — all catalog data ships with the app and user data persists in
 `localStorage`. Use **Settings → Reset Atlas** to replay onboarding.
 
-## Plugging in real APIs later
+## Live integrations (optional API keys)
 
-The app is structured so real services can be swapped in cleanly:
+Copy `.env.example` to `.env.local` and add any of these keys — each one upgrades a feature, and
+everything falls back gracefully when a key is absent:
 
-- `src/data/*` — the destination/place catalog. Replace with calls to a places API
-  (Google Places, Amadeus, TripAdvisor…) behind the same `Destination`/`Place` types.
-- `src/data/agent.ts` — the travel agent's reply engine. `agentReply()` is a pure function; swap
-  it for a call to a real assistant API (e.g. Claude) without touching the chat UI.
+| Key | What it unlocks |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Mara becomes a **real AI travel agent** (Claude, `claude-opus-4-8`) with your profile and trips as context — including genuine reviews of itineraries you share with her |
+| `GOOGLE_PLACES_API_KEY` | **Live search** of real hotels/restaurants/attractions with photos: a free-text search box on every destination page, plus "From the web" results in Explore |
+| `VITE_MAPBOX_TOKEN` | Premium **Mapbox** light/dark map tiles (otherwise free CARTO/OSM tiles) |
+
+Secret keys never reach the browser: `server/atlasApi.ts` runs inside Vite's dev/preview server
+and exposes only `/api/*` endpoints (`/api/agent`, `/api/places/search`, `/api/places/photo`,
+`/api/features`). For production hosting, port those handlers to serverless functions or a small
+Express app. The Mapbox token is a public token by design — restrict it to your domains in the
+Mapbox console.
+
+Live places are cached in `localStorage`, so saving them, adding them to itineraries, sharing
+them and booking them all work exactly like catalog places.
+
+## Architecture seams
+
+- `src/data/*` — the built-in destination/place catalog (also the fallback dataset).
+- `src/data/agent.ts` — the rule-based agent used when no Anthropic key is configured.
+- `server/atlasApi.ts` — the entire server-side integration surface.
 - `src/store/useBookingStore.ts` — demo checkout; wire to a booking provider here.
-- `src/components/map/MapView.tsx` — tile provider is one URL; switch to Mapbox/MapTiler by
-  changing `tileUrl`.
+- `src/components/map/MapView.tsx` — map tiles/provider selection.

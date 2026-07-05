@@ -85,10 +85,16 @@ export function MapView({
   fitPadding = 46,
 }: Props) {
   const theme = useAppStore((s) => s.theme);
-  const tileUrl =
-    theme === 'dark'
+  const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined;
+  // Mapbox styles when a token is configured; free CARTO/OSM tiles otherwise.
+  const tileUrl = mapboxToken
+    ? `https://api.mapbox.com/styles/v1/mapbox/${theme === 'dark' ? 'dark-v11' : 'light-v11'}/tiles/512/{z}/{x}/{y}@2x?access_token=${mapboxToken}`
+    : theme === 'dark'
       ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
       : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+  const attribution = mapboxToken
+    ? '&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
+    : '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>';
 
   const routePoints = useMemo(
     () => (route ? markers.map((m) => [m.lat, m.lng] as [number, number]) : []),
@@ -109,7 +115,8 @@ export function MapView({
         <TileLayer
           key={theme}
           url={tileUrl}
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>'
+          attribution={attribution}
+          {...(mapboxToken ? { tileSize: 512, zoomOffset: -1 } : {})}
         />
         <InvalidateOnMount />
         <FitBounds markers={markers} fitPadding={fitPadding} />

@@ -1,4 +1,5 @@
 import type { Place, PlaceType } from '../lib/types';
+import { useLivePlacesStore } from '../store/useLivePlacesStore';
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -160,7 +161,8 @@ export const PLACES: Place[] = [
   P('cape-town', 'experience', 'Winelands Day: Stellenbosch & Franschhoek', 'Cape Winelands', -33.9321, 18.8602, 4.8, 9100, 3, ['Wine', 'Day trip'], 'Cellar tastings, Cape Dutch estates and the wine tram through the valley.'),
 ];
 
-export const placeById = (id: string) => PLACES.find((p) => p.id === id);
+export const placeById = (id: string): Place | undefined =>
+  PLACES.find((p) => p.id === id) ?? useLivePlacesStore.getState().byId[id];
 export const placesFor = (destId: string, type?: PlaceType) =>
   PLACES.filter((p) => p.destId === destId && (!type || p.type === type));
 

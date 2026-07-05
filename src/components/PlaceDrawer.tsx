@@ -59,7 +59,16 @@ export function PlaceDrawer({ place, onClose }: Props) {
                 transition={{ type: 'spring', damping: 30, stiffness: 300 }}
                 className="flex h-full w-full max-w-md flex-col overflow-hidden bg-white shadow-2xl dark:bg-ink-900"
               >
-                <div className="relative h-40 shrink-0 grain" style={{ backgroundImage: `linear-gradient(120deg, ${meta.color}, ${meta.color}88)` }}>
+                <div className={cn('grain relative shrink-0', place.photo ? 'h-52' : 'h-40')} style={{ backgroundImage: `linear-gradient(120deg, ${meta.color}, ${meta.color}88)` }}>
+                  {place.photo && (
+                    <img
+                      src={place.photo}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover"
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                    />
+                  )}
+                  {place.photo && <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />}
                   <button
                     onClick={onClose}
                     className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-ink-700 shadow backdrop-blur dark:bg-ink-900/85 dark:text-ink-200"

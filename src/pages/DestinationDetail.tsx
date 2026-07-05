@@ -13,6 +13,8 @@ import { PlaceDrawer } from '../components/PlaceDrawer';
 import { MapView, type MapMarker } from '../components/map/MapView';
 import { NewTripModal } from '../components/NewTripModal';
 import { ShareModal } from '../components/ShareModal';
+import { LiveSearch } from '../components/LiveSearch';
+import { useFeaturesStore } from '../store/useFeaturesStore';
 import { useSavedStore } from '../store/useSavedStore';
 import { toast } from '../store/useToastStore';
 import { cn, fmtMoney } from '../lib/utils';
@@ -35,6 +37,7 @@ export function DestinationDetail() {
   const [newTripOpen, setNewTripOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const { destIds, toggleDest } = useSavedStore();
+  const livePlacesEnabled = useFeaturesStore((s) => s.places);
 
   // Deep link: /explore/:destId?place=<id> opens the drawer directly.
   useEffect(() => {
@@ -154,6 +157,8 @@ export function DestinationDetail() {
           </div>
         </div>
       </div>
+
+      {livePlacesEnabled && <LiveSearch dest={dest} onOpen={setOpenPlace} />}
 
       <PlaceDrawer place={openPlace} onClose={() => setOpenPlace(null)} />
       <NewTripModal open={newTripOpen} onClose={() => setNewTripOpen(false)} presetDestId={dest.id} />

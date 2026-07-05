@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { BedDouble, Compass, Landmark, LayoutGrid, Map as MapIcon, Search, Sparkles, UtensilsCrossed, X } from 'lucide-react';
+import { BedDouble, Compass, Globe2, Landmark, LayoutGrid, Loader2, Map as MapIcon, Search, Sparkles, UtensilsCrossed, X } from 'lucide-react';
 import { DESTINATIONS } from '../data/destinations';
 import { PLACES } from '../data/places';
 import { COLLECTIONS } from '../data/collections';
@@ -11,6 +11,9 @@ import { PlaceCard } from '../components/PlaceCard';
 import { PlaceDrawer } from '../components/PlaceDrawer';
 import { MapView, type MapMarker } from '../components/map/MapView';
 import { EmptyState } from '../components/ui/EmptyState';
+import { searchLivePlaces } from '../lib/api';
+import { useFeaturesStore } from '../store/useFeaturesStore';
+import { useLivePlacesStore } from '../store/useLivePlacesStore';
 import { cn } from '../lib/utils';
 
 type Category = 'destinations' | PlaceType;
@@ -29,11 +32,44 @@ export function Explore() {
   const [cat, setCat] = useState<Category>('destinations');
   const [view, setView] = useState<'grid' | 'map'>('grid');
   const [openPlace, setOpenPlace] = useState<Place | null>(null);
+  const [liveResults, setLiveResults] = useState<Place[]>([]);
+  const [liveLoading, setLiveLoading] = useState(false);
+  const livePlacesEnabled = useFeaturesStore((s) => s.places);
+  const cacheLive = useLivePlacesStore((s) => s.cache);
 
   const collectionId = params.get('collection');
   const collection = COLLECTIONS.find((c) => c.id === collectionId);
 
   const needle = q.trim().toLowerCase();
+
+  // Live results from Google when searching within a place category.
+  useEffect(() => {
+    if (!livePlacesEnabled || cat === 'destinations' || needle.length < 3) {
+      setLiveResults([]);
+      setLiveLoading(false);
+      return;
+    }
+    setLiveLoading(true);
+    let stale = false;
+    const t = setTimeout(async () => {
+      try {
+        const label = { hotel: 'hotels', restaurant: 'restaurants', attraction: 'attractions', experience: 'things to do' }[cat];
+        const places = await searchLivePlaces({ q: `${needle} ${label}`, type: cat });
+        if (!stale) {
+          cacheLive(places);
+          setLiveResults(places);
+        }
+      } catch {
+        if (!stale) setLiveResults([]);
+      } finally {
+        if (!stale) setLiveLoading(false);
+      }
+    }, 600);
+    return () => {
+      stale = true;
+      clearTimeout(t);
+    };
+  }, [livePlacesEnabled, cat, needle, cacheLive]);
 
   const destResults = useMemo(() => {
     let list = DESTINATIONS;
@@ -150,7 +186,7 @@ export function Explore() {
         <div className="card h-[60vh] min-h-[420px] overflow-hidden !rounded-3xl">
           <MapView markers={markers} className="h-full" />
         </div>
-      ) : count === 0 ? (
+      ) : count === 0 && liveResults.length === 0 && !liveLoading ? (
         <EmptyState
           icon={Search}
           title="Nothing found"
@@ -169,6 +205,34 @@ export function Explore() {
             <PlaceCard key={p.id} place={p} onOpen={setOpenPlace} index={i} />
           ))}
         </div>
+      )}
+
+      {/* Live results from Google */}
+      {view === 'grid' && livePlacesEnabled && cat !== 'destinations' && needle.length >= 3 && (
+        <section>
+          <div className="mb-4 flex items-center gap-2">
+            <Globe2 className="h-5 w-5 text-brand-600 dark:text-brand-400" />
+            <h2 className="text-lg font-extrabold tracking-tight">From the web</h2>
+            {liveLoading && <Loader2 className="h-4 w-4 animate-spin text-ink-400" />}
+            <span className="ml-auto text-[10px] text-ink-300 dark:text-ink-600">via Google Places</span>
+          </div>
+          {liveResults.length > 0 ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {liveResults.map((p, i) => (
+                <PlaceCard key={p.id} place={p} onOpen={setOpenPlace} index={i} />
+              ))}
+            </div>
+          ) : (
+            !liveLoading && (
+              <p className="rounded-2xl border border-dashed border-ink-300 py-6 text-center text-sm text-ink-400 dark:border-ink-700">
+                No live matches yet — including a city helps, e.g.{' '}
+                <button onClick={() => setQ(`${q.trim()} in Tokyo`)} className="font-semibold text-brand-600 hover:underline dark:text-brand-400">
+                  “{q.trim()} in Tokyo”
+                </button>
+              </p>
+            )
+          )}
+        </section>
       )}
 
       <PlaceDrawer place={openPlace} onClose={() => setOpenPlace(null)} />

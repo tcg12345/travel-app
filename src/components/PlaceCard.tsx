@@ -4,7 +4,7 @@ import type { Place } from '../lib/types';
 import { PLACE_TYPE_META } from '../data/places';
 import { Rating } from './ui/Rating';
 import { SaveButton } from './ui/SaveButton';
-import { fmtMoney, priceLevel } from '../lib/utils';
+import { cn, fmtMoney, priceLevel } from '../lib/utils';
 
 const TYPE_ICONS = {
   hotel: BedDouble,
@@ -27,7 +27,20 @@ export function PlaceCard({ place, onOpen, index = 0 }: { place: Place; onOpen: 
       tabIndex={0}
       className="card card-hover group w-full cursor-pointer overflow-hidden text-left"
     >
-      <div className="relative h-24 grain" style={{ backgroundImage: `linear-gradient(120deg, ${meta.color}, ${meta.color}88)` }}>
+      <div
+        className={cn('grain relative', place.photo ? 'h-32' : 'h-24')}
+        style={{ backgroundImage: `linear-gradient(120deg, ${meta.color}, ${meta.color}88)` }}
+      >
+        {place.photo && (
+          <img
+            src={place.photo}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover"
+            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+          />
+        )}
+        {place.photo && <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />}
         <Icon className="absolute bottom-3 left-4 h-7 w-7 text-white/90" />
         <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-700 backdrop-blur dark:bg-ink-900/85 dark:text-ink-200">
           {meta.label}

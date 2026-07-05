@@ -33,6 +33,8 @@ export interface Place {
   price: number;
   tags: string[];
   desc: string;
+  /** Photo URL for live (Google) places; catalog places use generated art. */
+  photo?: string;
 }
 
 export interface Collection {
